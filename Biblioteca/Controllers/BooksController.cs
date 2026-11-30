@@ -1,25 +1,38 @@
+
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Biblioteca.Models;
-using Microsoft.AspNetCore.Mvc.Rendering;
+using System.Diagnostics;
 
 public class BooksController : Controller
 {
     private readonly LibraryContext _context;
+    private readonly ILogger<BooksController> _logger;
 
-    public BooksController(LibraryContext context)
+    public BooksController(LibraryContext context, ILogger<BooksController> logger)
     {
         _context = context;
+        _logger = logger;
     }
 
-    // GET: Books
+    // GET: BOOKS
     public async Task<IActionResult> Index()
     {
-        var books = _context.Book.Include(b => b.Genre);
-        return View(await books.ToListAsync());
+        var sw = Stopwatch.StartNew();
+
+        // D - proiectie
+        var rows = await _context.Book
+            .Select(b => new BookRow(b.Title,
+                b.Author!.FirstName + " " + b.Author.LastName,
+                b.Orders.Count))
+            .ToListAsync();
+
+        _logger.LogInformation("Index: {Ms} ms", sw.ElapsedMilliseconds);
+
+        return View(rows);
     }
 
-    // GET: Books/Details/5
+    // GET: BOOKS/Details/5
     public async Task<IActionResult> Details(int? id)
     {
         if (id == null)
@@ -28,9 +41,7 @@ public class BooksController : Controller
         }
 
         var book = await _context.Book
-            .Include(b => b.Genre)
             .FirstOrDefaultAsync(m => m.ID == id);
-
         if (book == null)
         {
             return NotFound();
@@ -39,17 +50,18 @@ public class BooksController : Controller
         return View(book);
     }
 
-    // GET: Books/Create
+    // GET: BOOKS/Create
     public IActionResult Create()
     {
-        ViewData["GenreID"] = new SelectList(_context.Genre, "ID", "Name");
         return View();
     }
 
-    // POST: Books/Create
+    // POST: BOOKS/Create
+    // To protect from overposting attacks, enable the specific properties you want to bind to.
+    // For more details, see http://go.microsoft.com/fwlink/?LinkId=317598.
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Create([Bind("ID,Title,Author,Price,GenreID")] Book book)
+    public async Task<IActionResult> Create([Bind("ID,Title,Year,Price,Description,AuthorID,Author,GenreID,Genre,Orders,Publishers")] Book book)
     {
         if (ModelState.IsValid)
         {
@@ -57,12 +69,10 @@ public class BooksController : Controller
             await _context.SaveChangesAsync();
             return RedirectToAction(nameof(Index));
         }
-
-        ViewData["GenreID"] = new SelectList(_context.Genre, "ID", "Name", book.GenreID);
         return View(book);
     }
 
-    // GET: Books/Edit/5
+    // GET: BOOKS/Edit/5
     public async Task<IActionResult> Edit(int? id)
     {
         if (id == null)
@@ -71,20 +81,19 @@ public class BooksController : Controller
         }
 
         var book = await _context.Book.FindAsync(id);
-
         if (book == null)
         {
             return NotFound();
         }
-
-        ViewData["GenreID"] = new SelectList(_context.Genre, "ID", "Name", book.GenreID);
         return View(book);
     }
 
-    // POST: Books/Edit/5
+    // POST: BOOKS/Edit/5
+    // To protect from overposting attacks, enable the specific properties you want to bind to.
+    // For more details, see http://go.microsoft.com/fwlink/?LinkId=317598.
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Edit(int? id, [Bind("ID,Title,Author,Price,GenreID")] Book book)
+    public async Task<IActionResult> Edit(int? id, [Bind("ID,Title,Year,Price,Description,AuthorID,Author,GenreID,Genre,Orders,Publishers")] Book book)
     {
         if (id != book.ID)
         {
@@ -109,15 +118,12 @@ public class BooksController : Controller
                     throw;
                 }
             }
-
             return RedirectToAction(nameof(Index));
         }
-
-        ViewData["GenreID"] = new SelectList(_context.Genre, "ID", "Name", book.GenreID);
         return View(book);
     }
 
-    // GET: Books/Delete/5
+    // GET: BOOKS/Delete/5
     public async Task<IActionResult> Delete(int? id)
     {
         if (id == null)
@@ -126,9 +132,7 @@ public class BooksController : Controller
         }
 
         var book = await _context.Book
-            .Include(b => b.Genre)
             .FirstOrDefaultAsync(m => m.ID == id);
-
         if (book == null)
         {
             return NotFound();
@@ -137,13 +141,12 @@ public class BooksController : Controller
         return View(book);
     }
 
-    // POST: Books/Delete/5
+    // POST: BOOKS/Delete/5
     [HttpPost, ActionName("Delete")]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> DeleteConfirmed(int? id)
     {
         var book = await _context.Book.FindAsync(id);
-
         if (book != null)
         {
             _context.Book.Remove(book);
