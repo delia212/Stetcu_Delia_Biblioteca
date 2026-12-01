@@ -21,7 +21,8 @@ public class BooksController : Controller
     string? sortOrder,
     string? currentFilter,
     string? searchString,
-    int? pageNumber)
+    int? pageNumber,
+    int? publisherId)
     {
         ViewData["CurrentSort"] = sortOrder;
 
@@ -41,10 +42,23 @@ public class BooksController : Controller
 
         ViewData["CurrentFilter"] = searchString;
 
+        ViewData["CurrentPublisher"] = publisherId;
+
+        ViewData["PublisherID"] = new SelectList(
+            _context.Publisher.OrderBy(p => p.Name),
+            "ID", "Name", publisherId);
+
         var books = _context.Book.AsQueryable();
 
         if (!string.IsNullOrEmpty(searchString))
             books = books.Where(b => b.Title.Contains(searchString));
+
+        // V3 - filtrare dupa editura
+        if (publisherId.HasValue)
+        {
+            books = books.Where(b => b.Publishers
+                .Any(p => p.ID == publisherId.Value));
+        }
 
         books = sortOrder switch
         {
@@ -81,6 +95,10 @@ public class BooksController : Controller
         return View(await PaginatedList<BookListItem>
             .CreateAsync(rows, pageNumber ?? 1, pageSize));
     }
+
+
+
+
 
 
 
