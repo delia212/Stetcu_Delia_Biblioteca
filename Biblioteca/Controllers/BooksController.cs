@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Biblioteca.Models;
 using System.Diagnostics;
+using Microsoft.AspNetCore.Mvc.Rendering;
 
 public class BooksController : Controller
 {
@@ -76,51 +77,70 @@ public class BooksController : Controller
     public async Task<IActionResult> Edit(int? id)
     {
         if (id == null)
-        {
             return NotFound();
-        }
 
         var book = await _context.Book.FindAsync(id);
+
         if (book == null)
-        {
             return NotFound();
-        }
-        return View(book);
+
+        var vm = new BookEditViewModel
+        {
+            ID = book.ID,
+            Title = book.Title,
+            Year = book.Year,
+            Price = book.Price,
+            Description = book.Description,
+            AuthorID = book.AuthorID,
+            GenreID = book.GenreID
+        };
+
+        ViewData["AuthorID"] = new SelectList(
+            _context.Author.OrderBy(a => a.LastName),
+            "ID", "FullName", vm.AuthorID);
+
+        ViewData["GenreID"] = new SelectList(
+            _context.Genre.OrderBy(g => g.Name),
+            "ID", "Name", vm.GenreID);
+
+        return View(vm);
     }
 
     // POST: BOOKS/Edit/5
-    // To protect from overposting attacks, enable the specific properties you want to bind to.
-    // For more details, see http://go.microsoft.com/fwlink/?LinkId=317598.
-    [HttpPost]
-    [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Edit(int? id, [Bind("ID,Title,Year,Price,Description,AuthorID,Author,GenreID,Genre,Orders,Publishers")] Book book)
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> Edit(int id, BookEditViewModel vm)
     {
-        if (id != book.ID)
-        {
+        if (id != vm.ID)
             return NotFound();
+
+        if (!ModelState.IsValid)
+        {
+            ViewData["AuthorID"] = new SelectList(
+                _context.Author.OrderBy(a => a.LastName),
+                "ID", "FullName", vm.AuthorID);
+
+            ViewData["GenreID"] = new SelectList(
+                _context.Genre.OrderBy(g => g.Name),
+                "ID", "Name", vm.GenreID);
+
+            return View(vm);
         }
 
-        if (ModelState.IsValid)
-        {
-            try
-            {
-                _context.Update(book);
-                await _context.SaveChangesAsync();
-            }
-            catch (DbUpdateConcurrencyException)
-            {
-                if (!BookExists(book.ID))
-                {
-                    return NotFound();
-                }
-                else
-                {
-                    throw;
-                }
-            }
-            return RedirectToAction(nameof(Index));
-        }
-        return View(book);
+        var book = await _context.Book.FindAsync(id);
+
+        if (book == null)
+            return NotFound();
+
+        book.Title = vm.Title;
+        book.Year = vm.Year;
+        book.Price = vm.Price;
+        book.Description = vm.Description;
+        book.AuthorID = vm.AuthorID;
+        book.GenreID = vm.GenreID;
+
+        await _context.SaveChangesAsync();
+
+        return RedirectToAction(nameof(Index));
     }
 
     // GET: BOOKS/Delete/5
