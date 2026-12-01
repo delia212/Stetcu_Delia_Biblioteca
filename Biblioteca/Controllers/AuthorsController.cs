@@ -27,11 +27,29 @@ public class AuthorsController : Controller
         }
 
         var author = await _context.Author
+            .Include(a => a.Books)
+                .ThenInclude(b => b.Genre)
+            .Include(a => a.Books)
+                .ThenInclude(b => b.Orders)
+            .AsNoTracking()
             .FirstOrDefaultAsync(m => m.ID == id);
+
         if (author == null)
         {
             return NotFound();
         }
+
+        ViewData["TotalOrders"] = await _context.Book
+            .Where(b => b.AuthorID == id)
+            .SumAsync(b => b.Orders.Count());
+
+        ViewData["FirstYear"] = await _context.Book
+            .Where(b => b.AuthorID == id)
+            .MinAsync(b => (int?)b.Year);
+
+        ViewData["LastYear"] = await _context.Book
+            .Where(b => b.AuthorID == id)
+            .MaxAsync(b => (int?)b.Year);
 
         return View(author);
     }

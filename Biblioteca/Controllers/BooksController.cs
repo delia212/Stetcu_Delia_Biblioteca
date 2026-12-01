@@ -31,6 +31,9 @@ public class BooksController : Controller
         ViewData["PriceSortParm"] =
             sortOrder == "price" ? "price_desc" : "price";
 
+        ViewData["AuthorSortParm"] =
+            sortOrder == "author" ? "author_desc" : "author";
+
         if (searchString != null)
             pageNumber = 1;
         else
@@ -49,6 +52,14 @@ public class BooksController : Controller
             "title_desc" => books.OrderByDescending(b => b.Title),
             "price" => books.OrderBy(b => b.Price),
             "price_desc" => books.OrderByDescending(b => b.Price),
+
+            "author" => books.OrderBy(b => b.Author != null
+                ? b.Author.FirstName + " " + b.Author.LastName
+                : ""),
+
+            "author_desc" => books.OrderByDescending(b => b.Author != null
+                ? b.Author.FirstName + " " + b.Author.LastName
+                : ""),
 
             // V2 - B2: numar de comenzi descrescator
             _ => books.OrderByDescending(b => b.Orders.Count())
@@ -70,6 +81,9 @@ public class BooksController : Controller
         return View(await PaginatedList<BookListItem>
             .CreateAsync(rows, pageNumber ?? 1, pageSize));
     }
+
+
+
 
     // GET: Books/Details/5
     public async Task<IActionResult> Details(int? id)
