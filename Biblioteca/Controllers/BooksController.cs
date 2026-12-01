@@ -71,7 +71,7 @@ public class BooksController : Controller
             .CreateAsync(rows, pageNumber ?? 1, pageSize));
     }
 
-    // GET: BOOKS/Details/5
+    // GET: Books/Details/5
     public async Task<IActionResult> Details(int? id)
     {
         if (id == null)
@@ -80,7 +80,13 @@ public class BooksController : Controller
         }
 
         var book = await _context.Book
+            .Include(b => b.Author)
+            .Include(b => b.Genre)
+            .Include(b => b.Orders)
+                .ThenInclude(o => o.Customer)
+            .AsNoTracking()
             .FirstOrDefaultAsync(m => m.ID == id);
+
         if (book == null)
         {
             return NotFound();
@@ -197,7 +203,7 @@ public class BooksController : Controller
         return RedirectToAction(nameof(Index));
     }
 
-    // GET: BOOKS/Delete/5
+    // GET: Books/Delete/5
     public async Task<IActionResult> Delete(int? id)
     {
         if (id == null)
@@ -206,7 +212,12 @@ public class BooksController : Controller
         }
 
         var book = await _context.Book
+            .Include(b => b.Author)
+            .Include(b => b.Genre)
+            .Include(b => b.Orders)
+            .AsNoTracking()
             .FirstOrDefaultAsync(m => m.ID == id);
+
         if (book == null)
         {
             return NotFound();
