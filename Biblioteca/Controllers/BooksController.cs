@@ -54,15 +54,22 @@ public class BooksController : Controller
     // GET: BOOKS/Create
     public IActionResult Create()
     {
+        ViewData["AuthorID"] = new SelectList(
+            _context.Author.OrderBy(a => a.LastName),
+            "ID", "FullName");
+
+        ViewData["GenreID"] = new SelectList(
+            _context.Genre.OrderBy(g => g.Name),
+            "ID", "Name");
+
         return View();
     }
 
     // POST: BOOKS/Create
-    // To protect from overposting attacks, enable the specific properties you want to bind to.
-    // For more details, see http://go.microsoft.com/fwlink/?LinkId=317598.
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Create([Bind("ID,Title,Year,Price,Description,AuthorID,Author,GenreID,Genre,Orders,Publishers")] Book book)
+    public async Task<IActionResult> Create(
+        [Bind("Title,Year,Price,Description,AuthorID,GenreID")] Book book)
     {
         if (ModelState.IsValid)
         {
@@ -70,6 +77,15 @@ public class BooksController : Controller
             await _context.SaveChangesAsync();
             return RedirectToAction(nameof(Index));
         }
+
+        ViewData["AuthorID"] = new SelectList(
+            _context.Author.OrderBy(a => a.LastName),
+            "ID", "FullName", book.AuthorID);
+
+        ViewData["GenreID"] = new SelectList(
+            _context.Genre.OrderBy(g => g.Name),
+            "ID", "Name", book.GenreID);
+
         return View(book);
     }
 
