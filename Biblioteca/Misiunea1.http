@@ -1,4 +1,4 @@
-@host = https://localhost:7270
+@host = https://localhost:7129
 
 ### 1. 
 GET {{host}}/api/v2/books
@@ -77,3 +77,15 @@ POST {{host}}/api/v2/books/37/pitch
 
 ### Experimentul 3 - Liviu Rebreanu
 GET {{host}}/api/v2/ask?q=Ce%20cărți%20de%20Liviu%20Rebreanu%20aveți%20în%20bibliotecă%20și%20sunt%20disponibile?
+
+
+
+### Fisa 5 - Recomandari pentru cititorul 5
+GET {{host}}/api/v2/readers/5/recommendations
+
+### Fisa 5 - Primele 3 recomandari
+GET {{host}}/api/v2/readers/5/recommendations?top=3
+
+### Fisa 5 - Recomandari pentru cititorul 999
+GET {{host}}/api/v2/readers/999/recommendations
+
