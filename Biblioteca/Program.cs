@@ -33,15 +33,18 @@ builder.Services
         filePath: "MLModels/BookRecommender.zip",
         watchForChanges: true);
 
-
 builder.Services
     .AddPredictionEnginePool<BookText, GenrePrediction>()
     .FromFile(modelName: "GenreClassifier",
         filePath: "MLModels/GenreClassifier.zip",
         watchForChanges: true);
 
+builder.Services.AddGrpc();
+builder.Services.AddScoped<RecommendationService>();
 
 var app = builder.Build();
+
+app.MapGrpcService<RecommenderGrpcService>();
 
 if (app.Environment.IsDevelopment())
 {
@@ -53,53 +56,10 @@ app.MapLibraryApi();
 
 
 app.MapGet("/api/v2/readers/{id:int}/recommendations",
-    async (int id, int? top, LibraryContext db,
-        PredictionEnginePool<BookRating, BookRatingPrediction> pool) =>
+    async (int id, int? top, RecommendationService service) =>
     {
-        var n = Math.Clamp(top ?? 5, 1, 20);
-
-        var rated = await db.Rating
-            .Where(r => r.ReaderId == id)
-            .Select(r => r.BookID)
-            .ToListAsync();
-
-        var candidates = await db.Book.AsNoTracking()
-            .Where(b => !rated.Contains(b.ID))
-            .Select(b => new { b.ID, b.Title })
-            .ToListAsync();
-
-        var recs = candidates
-            .Select(b => new RecommendationDto(b.ID, b.Title,
-                pool.Predict("BookRecommender",
-                    new BookRating
-                    {
-                        UserId = id,
-                        BookId = b.ID
-                    }).Score, false))
-            .Where(r => !float.IsNaN(r.Score))
-            .OrderByDescending(r => r.Score)
-            .Take(n)
-            .ToList();
-
-
-        if (recs.Count == 0)
-        {
-            const int N = 100;
-
-            recs = await db.Rating
-                .Where(r => !rated.Contains(r.BookID))
-                .GroupBy(r => new { r.BookID, r.Book.Title })
-                .Where(g => g.Count() >= N)
-                .OrderByDescending(g => g.Average(r => r.Stars))
-                .ThenBy(g => g.Key.BookID)
-                .Take(n)
-                .Select(g => new RecommendationDto(
-                    g.Key.BookID,
-                    g.Key.Title,
-                    (float)g.Average(r => r.Stars),
-                    true))
-                .ToListAsync();
-        }
+        var recs = await service.RecommendAsync(
+            id, Math.Clamp(top ?? 5, 1, 20));
 
         return TypedResults.Ok(recs);
     })
@@ -131,7 +91,7 @@ app.MapGet("/api/v2/ask", async (string q, IChatClient ai) =>
 using (var scope = app.Services.CreateScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<LibraryContext>();
-    db.Database.Migrate();          // aplică migrările (înlocuiește Update-Database)
+    db.Database.Migrate();
     LibrarySeed.Seed(db);
 }
 
