@@ -1,4 +1,5 @@
-﻿using Biblioteca.Data;
+﻿
+using Biblioteca.Data;
 using Biblioteca.Api;
 using Microsoft.EntityFrameworkCore;
 using Scalar.AspNetCore;
@@ -46,6 +47,12 @@ builder.Services.AddMcpServer()
     .WithHttpTransport()
     .WithToolsFromAssembly();
 
+// Intalnirea 8 - Configurare RAG
+builder.Services.AddSingleton<IEmbeddingGenerator<string, Embedding<float>>>(
+    new OllamaApiClient(new Uri("http://localhost:11434"), "embeddinggemma"));
+
+builder.Services.AddSingleton<DocumentIndex>();
+
 var app = builder.Build();
 
 app.MapMcp("/mcp");
@@ -60,7 +67,6 @@ if (app.Environment.IsDevelopment())
 
 app.MapLibraryApi();
 
-
 app.MapGet("/api/v2/readers/{id:int}/recommendations",
     async (int id, int? top, RecommendationService service) =>
     {
@@ -70,7 +76,6 @@ app.MapGet("/api/v2/readers/{id:int}/recommendations",
         return TypedResults.Ok(recs);
     })
 .WithTags("Recomandări");
-
 
 app.MapPost("/api/v2/books/{id:int}/pitch", async (int id, LibraryContext db, IChatClient ai) =>
 {
@@ -101,12 +106,20 @@ using (var scope = app.Services.CreateScope())
     LibrarySeed.Seed(db);
 }
 
+// Intalnirea 8 - Construirea indexului RAG la pornire
+using (var scope = app.Services.CreateScope())
+{
+    var db = scope.ServiceProvider.GetRequiredService<LibraryContext>();
+    var index = app.Services.GetRequiredService<DocumentIndex>();
+
+    await index.BuildAsync(db, Path.Combine(
+        app.Environment.ContentRootPath, "Docs", "regulament.md"));
+}
 
 // Configure the HTTP request pipeline.
 if (!app.Environment.IsDevelopment())
 {
     app.UseExceptionHandler("/Home/Error");
-    // The default HSTS value is 30 days. You may want to change this for production scenarios, see https://aka.ms/aspnetcore-hsts.
     app.UseHsts();
 }
 
