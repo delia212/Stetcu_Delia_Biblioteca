@@ -1,0 +1,99 @@
+﻿@using Biblioteca.Services
+@model Biblioteca.Models.PaginatedList<Biblioteca.Models.BookListItem>
+
+@{
+    ViewData["Title"] = "Catalog proiect";
+
+    var results = ViewData["ExperimentResults"]
+        as List<EfCoreExperiment.ExperimentResult>;
+}
+
+<h1>Catalog proiect</h1>
+
+<table class="table">
+    <thead>
+        <tr>
+            <th>Titlu</th>
+            <th>Autor</th>
+            <th>Gen</th>
+            <th>Preț</th>
+            <th>Comenzi</th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var item in Model)
+        {
+            <tr>
+                <td>@item.Title</td>
+                <td>@item.Author</td>
+                <td>@item.Genre</td>
+                <td>@item.Price.ToString("0.00")</td>
+                <td>@item.Orders</td>
+            </tr>
+        }
+    </tbody>
+</table>
+
+@{
+    var prevDisabled = Model.HasPreviousPage ? "" : "disabled";
+    var nextDisabled = Model.HasNextPage ? "" : "disabled";
+}
+
+<a asp-action="Index"
+   asp-route-pageNumber="@(Model.PageIndex - 1)"
+   class="btn btn-outline-primary @prevDisabled">
+    Înapoi
+</a>
+
+<a asp-action="Index"
+   asp-route-pageNumber="@(Model.PageIndex + 1)"
+   class="btn btn-outline-primary @nextDisabled">
+    Înainte
+</a>
+
+<span class="ms-2">
+    Pagina @Model.PageIndex din @Model.TotalPages
+</span>
+
+<div class="border rounded p-3 mt-3 mb-3">
+    <h5>Performanța catalogului</h5>
+
+    <p>Strategie utilizată: @ViewData["Strategy"]</p>
+
+    <p>Număr de cărți încărcate: @ViewData["TotalBooks"]</p>
+
+    <p>Timp de încărcare curent: @ViewData["LoadingTime"] ms</p>
+
+    <p>Număr de interogări SQL: @ViewData["QueryCount"]</p>
+</div>
+
+<div class="border rounded p-3 mb-3">
+    <h5>Compararea strategiilor EF Core</h5>
+
+    <p>10.000 de cărți - media a 5 rulări</p>
+
+    <table class="table table-bordered">
+        <thead>
+            <tr>
+                <th>Strategie</th>
+                <th>Timp mediu (ms)</th>
+                <th>Număr mediu de interogări SQL</th>
+            </tr>
+        </thead>
+        <tbody>
+            @if (results != null)
+            {
+                @foreach (var result in results)
+                {
+                    <tr>
+                        <td>@result.Strategy</td>
+                        <td>@result.AverageTime.ToString("F2")</td>
+                        <td>@result.QueryCount.ToString("F0")</td>
+                    </tr>
+                }
+            }
+        </tbody>
+    </table>
+
+    <p><strong>Strategia aleasă: C2 - Select</strong></p>
+</div>

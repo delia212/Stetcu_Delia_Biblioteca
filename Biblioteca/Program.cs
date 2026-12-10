@@ -106,6 +106,35 @@ using (var scope = app.Services.CreateScope())
     LibrarySeed.Seed(db);
 }
 
+// Baza de date separata pentru proiect 
+var experimentConnectionString = builder.Configuration
+    .GetConnectionString("ExperimentContext")
+    ?? throw new InvalidOperationException(
+        "ExperimentContext not found.");
+
+var experimentOptions = new DbContextOptionsBuilder<LibraryContext>()
+    .UseSqlServer(experimentConnectionString)
+    .Options;
+
+using (var experimentDb = new LibraryContext(experimentOptions))
+{
+    await experimentDb.Database.MigrateAsync();
+
+    var csvPath = Path.Combine(
+        app.Environment.ContentRootPath,
+        "ProjectData",
+        "carti_10000.csv");
+
+    await ProjectDataImporter.ImportAsync(experimentDb, csvPath);
+
+    Console.WriteLine(
+        $"Total carti in baza experimentala: " +
+        $"{await experimentDb.Book.CountAsync()}");
+}
+
+await EfCoreExperiment.RunAsync(experimentConnectionString);
+
+
 // Intalnirea 8 - Construirea indexului RAG la pornire
 using (var scope = app.Services.CreateScope())
 {

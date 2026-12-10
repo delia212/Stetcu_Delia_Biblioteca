@@ -1,4 +1,7 @@
 <Solution>
+  <Folder Name="/Solution Items/">
+    <File Path="RAPORT.md" />
+  </Folder>
   <Project Path="Biblioteca.Agent/Biblioteca.Agent.csproj" Id="a4f6abdd-62a0-42ac-bfc3-6da51669ae34" />
   <Project Path="Biblioteca.Client/Biblioteca.Client.csproj" Id="7a819679-bb86-48e1-9450-faf6d192df46" />
   <Project Path="Biblioteca.Embeddings/Biblioteca.Embeddings.csproj" Id="b980b343-d694-432d-9f05-a84b03becaad" />
